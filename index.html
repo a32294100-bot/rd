@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Road Safety Analytics | Accident Data Analysis Dashboard</title>
+    <!-- Chart.js CDN for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 (free icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #f0f4f8;
+            padding: 1.5rem;
+            color: #1a2c3e;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #b22234, #8b0000);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sub {
+            color: #2c5282;
+            margin-top: 0.3rem;
+            font-weight: 500;
+        }
+
+        /* KPI cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 28px;
+            padding: 1.2rem 1.5rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.03);
+            border: 1px solid #e2edf2;
+            transition: 0.2s;
+        }
+
+        .kpi-card i {
+            font-size: 2rem;
+            color: #b22234;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #0a2b3e;
+        }
+
+        .kpi-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            color: #4a6f8f;
+            letter-spacing: 0.5px;
+        }
+
+        /* filter bar */
+        .filter-bar {
+            background: white;
+            border-radius: 28px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.8rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            border: 1px solid #e2edf2;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        select, input {
+            background: white;
+            border: 1px solid #cbd5e1;
+            padding: 0.4rem 0.8rem;
+            border-radius: 40px;
+            outline: none;
+            font-size: 0.85rem;
+        }
+
+        .btn-reset {
+            background: #b22234;
+            color: white;
+            border: none;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-reset:hover {
+            background: #8b1a1a;
+        }
+
+        /* charts grid */
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 28px;
+            padding: 1rem 1rem 1.2rem 1rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            border: 1px solid #e9f0f5;
+        }
+
+        .chart-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.8rem;
+            padding-left: 0.5rem;
+            border-left: 4px solid #b22234;
+        }
+
+        canvas {
+            max-height: 280px;
+            width: 100%;
+        }
+
+        /* data table */
+        .data-table-wrapper {
+            background: white;
+            border-radius: 28px;
+            padding: 1.2rem;
+            border: 1px solid #e2edf2;
+            overflow-x: auto;
+        }
+
+        .data-table-wrapper h3 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        th, td {
+            padding: 0.75rem 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid #e9edf2;
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 700;
+            color: #1e4a76;
+        }
+
+        tr:hover {
+            background: #fef6f0;
+        }
+
+        .badge {
+            background: #eef2ff;
+            padding: 0.2rem 0.6rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.75rem;
+            color: #6c8ba5;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 1rem; }
+            .charts-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="header">
+        <h1><i class="fas fa-car-crash"></i> Road Accident Analysis Dashboard</h1>
+        <div class="sub">Interactive insights · Severity patterns · Risk factors (simulated dataset based on real trends)</div>
+    </div>
+
+    <!-- KPI Cards (dynamic) -->
+    <div class="kpi-grid" id="kpiContainer">
+        <div class="kpi-card"><i class="fas fa-chart-line"></i><div class="kpi-value" id="totalAccidents">-</div><div class="kpi-label">Total Accidents</div></div>
+        <div class="kpi-card"><i class="fas fa-skull-crossbones"></i><div class="kpi-value" id="fatalities">-</div><div class="kpi-label">Fatalities</div></div>
+        <div class="kpi-card"><i class="fas fa-band-aid"></i><div class="kpi-value" id="injuries">-</div><div class="kpi-label">Injuries</div></div>
+        <div class="kpi-card"><i class="fas fa-vehicle"></i><div class="kpi-value" id="vehicleInvolved">-</div><div class="kpi-label">Vehicles Involved</div></div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label><i class="fas fa-tachometer-alt"></i> Severity:</label>
+            <select id="severityFilter">
+                <option value="all">All</option>
+                <option value="Fatal">Fatal</option>
+                <option value="Serious">Serious</option>
+                <option value="Slight">Slight</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label><i class="fas fa-road"></i> Road Type:</label>
+            <select id="roadFilter">
+                <option value="all">All</option>
+                <option value="Highway">Highway</option>
+                <option value="Urban">Urban</option>
+                <option value="Rural">Rural</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label><i class="fas fa-cloud-rain"></i> Weather:</label>
+            <select id="weatherFilter">
+                <option value="all">All</option>
+                <option value="Clear">Clear</option>
+                <option value="Rain">Rain</option>
+                <option value="Fog">Fog</option>
+                <option value="Snow">Snow</option>
+            </select>
+        </div>
+        <button class="btn-reset" id="resetFilters"><i class="fas fa-undo-alt"></i> Reset</button>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-pie"></i> Accidents by Severity</h3>
+            <canvas id="severityChart" width="400" height="250" style="max-height:250px"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3><i class="fas fa-clock"></i> Accidents by Time of Day</h3>
+            <canvas id="timeChart" width="400" height="250" style="max-height:250px"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3><i class="fas fa-car-side"></i> Top 3 Contributing Factors</h3>
+            <canvas id="factorChart" width="400" height="250" style="max-height:250px"></canvas>
+        </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="data-table-wrapper">
+        <h3><i class="fas fa-table-list"></i> Accident Records (filtered view)</h3>
+        <div style="overflow-x: auto;">
+            <table id="accidentTable">
+                <thead>
+                    <tr><th>Date</th><th>Location</th><th>Severity</th><th>Road Type</th><th>Weather</th><th>Fatalities</th><th>Injuries</th></tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="7">Loading data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <footer>📊 Analysis based on simulated accident data (2023-2025) reflecting realistic patterns. Use filters to explore insights.</footer>
+</div>
+
+<script>
+    // ------------------------------------------------------------
+    // GENERATE REALISTIC ROAD ACCIDENT DATASET (300+ records)
+    // Contains: date, location, severity, roadType, weather, fatalities, injuries, timeOfDay, factor
+    // ------------------------------------------------------------
+    const locations = ["Downtown", "I-95 North", "Main Street", "Highway 101", "Rural Road 12", "City Bridge", "Industrial Ave", "School Zone", "Intersection A", "Mountain Pass"];
+    const roadTypes = ["Urban", "Highway", "Rural"];
+    const weathers = ["Clear", "Rain", "Fog", "Snow"];
+    const severities = ["Slight", "Serious", "Fatal"];
+    const timeSlots = ["Morning (6-12)", "Afternoon (12-18)", "Evening (18-24)", "Night (0-6)"];
+    const factors = ["Distracted Driving", "Speeding", "Weather Conditions", "Drunk Driving", "Poor Road Surface", "Vehicle Defect"];
+
+    function randomDate(start, end) {
+        return new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()));
+    }
+
+    function formatDate(date) {
+        return `${date.getFullYear()}-${(date.getMonth()+1).toString().padStart(2,'0')}-${date.getDate().toString().padStart(2,'0')}`;
+    }
+
+    // generate realistic accidents
+    const accidentData = [];
+    const startDate = new Date(2023, 0, 1);
+    const endDate = new Date(2025, 3, 15);
+    for (let i = 0; i < 340; i++) {
+        const severity = severities[Math.floor(Math.random() * severities.length)];
+        let fatalities = 0;
+        let injuries = 0;
+        if (severity === "Fatal") {
+            fatalities = Math.floor(Math.random() * 3) + 1;  // 1-3 fatalities
+            injuries = Math.floor(Math.random() * 5) + 1;
+        } else if (severity === "Serious") {
+            fatalities = Math.random() < 0.2 ? 1 : 0;
+            injuries = Math.floor(Math.random() * 8) + 1;
+        } else {
+            fatalities = 0;
+            injuries = Math.floor(Math.random() * 3);
+        }
+        const roadType = roadTypes[Math.floor(Math.random() * roadTypes.length)];
+        const weather = weathers[Math.floor(Math.random() * weathers.length)];
+        const timeOfDay = timeSlots[Math.floor(Math.random() * timeSlots.length)];
+        const factor = factors[Math.floor(Math.random() * factors.length)];
+        const location = locations[Math.floor(Math.random() * locations.length)];
+        const dateObj = randomDate(startDate, endDate);
+        accidentData.push({
+            id: i,
+            date: formatDate(dateObj),
+            location: location,
+            severity: severity,
+            roadType: roadType,
+            weather: weather,
+            fatalities: fatalities,
+            injuries: injuries,
+            timeOfDay: timeOfDay,
+            factor: factor,
+            vehiclesInvolved: Math.floor(Math.random() * 3) + 1
+        });
+    }
+    // Add a few extreme to make patterns realistic (force some diversity)
+    accidentData.push({ id: 999, date: "2024-12-01", location: "Highway 101", severity: "Fatal", roadType: "Highway", weather: "Fog", fatalities: 2, injuries: 3, timeOfDay: "Night (0-6)", factor: "Speeding", vehiclesInvolved: 2 });
+    accidentData.push({ id: 998, date: "2024-11-15", location: "Downtown", severity: "Serious", roadType: "Urban", weather: "Rain", fatalities: 0, injuries: 5, timeOfDay: "Evening (18-24)", factor: "Distracted Driving", vehiclesInvolved: 3 });
+
+    // ------------------------------------------------------------
+    // Global state & filtered data
+    // ------------------------------------------------------------
+    let filteredData = [...accidentData];
+    let severityChart, timeChart, factorChart;  // chart instances
+
+    // Helper: apply filters based on UI
+    function applyFilters() {
+        const severityVal = document.getElementById("severityFilter").value;
+        const roadVal = document.getElementById("roadFilter").value;
+        const weatherVal = document.getElementById("weatherFilter").value;
+        
+        filteredData = accidentData.filter(acc => {
+            if (severityVal !== "all" && acc.severity !== severityVal) return false;
+            if (roadVal !== "all" && acc.roadType !== roadVal) return false;
+            if (weatherVal !== "all" && acc.weather !== weatherVal) return false;
+            return true;
+        });
+        updateDashboard();
+    }
+
+    // reset filters
+    function resetFilters() {
+        document.getElementById("severityFilter").value = "all";
+        document.getElementById("roadFilter").value = "all";
+        document.getElementById("weatherFilter").value = "all";
+        applyFilters();
+    }
+
+    // compute KPIs and update charts/table
+    function updateDashboard() {
+        // KPI calculations
+        let totalAcc = filteredData.length;
+        let totalFatalities = filteredData.reduce((sum, a) => sum + a.fatalities, 0);
+        let totalInjuries = filteredData.reduce((sum, a) => sum + a.injuries, 0);
+        let totalVehicles = filteredData.reduce((sum, a) => sum + a.vehiclesInvolved, 0);
+        
+        document.getElementById("totalAccidents").innerText = totalAcc;
+        document.getElementById("fatalities").innerText = totalFatalities;
+        document.getElementById("injuries").innerText = totalInjuries;
+        document.getElementById("vehicleInvolved").innerText = totalVehicles;
+        
+        // update charts
+        updateSeverityChart();
+        updateTimeChart();
+        updateFactorChart();
+        updateTable();
+    }
+    
+    // severity distribution
+    function updateSeverityChart() {
+        const severityCount = { "Fatal": 0, "Serious": 0, "Slight": 0 };
+        filteredData.forEach(acc => { severityCount[acc.severity]++; });
+        const ctx = document.getElementById('severityChart').getContext('2d');
+        if (severityChart) severityChart.destroy();
+        severityChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Fatal', 'Serious', 'Slight'],
+                datasets: [{
+                    data: [severityCount.Fatal, severityCount.Serious, severityCount.Slight],
+                    backgroundColor: ['#b91c1c', '#e67e22', '#facc15'],
+                    borderWidth: 0,
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+    
+    // time of day distribution
+    function updateTimeChart() {
+        const timeMap = { "Morning (6-12)": 0, "Afternoon (12-18)": 0, "Evening (18-24)": 0, "Night (0-6)": 0 };
+        filteredData.forEach(acc => { timeMap[acc.timeOfDay]++; });
+        const ctx = document.getElementById('timeChart').getContext('2d');
+        if (timeChart) timeChart.destroy();
+        timeChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Morning', 'Afternoon', 'Evening', 'Night'],
+                datasets: [{
+                    label: 'Number of Accidents',
+                    data: [timeMap["Morning (6-12)"], timeMap["Afternoon (12-18)"], timeMap["Evening (18-24)"], timeMap["Night (0-6)"]],
+                    backgroundColor: '#2c7da0',
+                    borderRadius: 8,
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: true, scales: { y: { beginAtZero: true, grid: { color: '#e2e8f0' } } } }
+        });
+    }
+    
+    // top 3 contributing factors
+    function updateFactorChart() {
+        const factorCount = {};
+        filteredData.forEach(acc => { factorCount[acc.factor] = (factorCount[acc.factor] || 0) + 1; });
+        const sorted = Object.entries(factorCount).sort((a,b) => b[1] - a[1]);
+        const top3 = sorted.slice(0,3);
+        const labels = top3.map(item => item[0]);
+        const data = top3.map(item => item[1]);
+        const ctx = document.getElementById('factorChart').getContext('2d');
+        if (factorChart) factorChart.destroy();
+        factorChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Accident Count',
+                    data: data,
+                    backgroundColor: '#b22234',
+                    borderRadius: 8,
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } } }
+        });
+    }
+    
+    // render dynamic table
+    function updateTable() {
+        const tbody = document.getElementById("tableBody");
+        if (!filteredData.length) {
+            tbody.innerHTML = '<tr><td colspan="7">No records match the filters.</td></tr>';
+            return;
+        }
+        let html = '';
+        // show latest 20 records for readability
+        const displayData = filteredData.slice(0, 25);
+        displayData.forEach(acc => {
+            let severityBadge = '';
+            if (acc.severity === 'Fatal') severityBadge = '<span class="badge" style="background:#ffd9d9; color:#b91c1c;">⚠️ Fatal</span>';
+            else if (acc.severity === 'Serious') severityBadge = '<span class="badge" style="background:#ffe0b5;">Serious</span>';
+            else severityBadge = '<span class="badge" style="background:#e2f0e6;">Slight</span>';
+            html += `<tr>
+                        <td>${acc.date}</td>
+                        <td>${acc.location}</td>
+                        <td>${severityBadge}</td>
+                        <td>${acc.roadType}</td>
+                        <td>${acc.weather}</td>
+                        <td>${acc.fatalities}</td>
+                        <td>${acc.injuries}</td>
+                     </tr>`;
+        });
+        if (filteredData.length > 25) {
+            html += `<tr><td colspan="7" style="text-align:center; background:#f8fafc;">+ ${filteredData.length - 25} more records. Apply filters to narrow down.</td></tr>`;
+        }
+        tbody.innerHTML = html;
+    }
+    
+    // initial rendering and event listeners
+    function init() {
+        applyFilters();  // sets filteredData and updates everything
+        document.getElementById("severityFilter").addEventListener("change", applyFilters);
+        document.getElementById("roadFilter").addEventListener("change", applyFilters);
+        document.getElementById("weatherFilter").addEventListener("change", applyFilters);
+        document.getElementById("resetFilters").addEventListener("click", resetFilters);
+    }
+    
+    init();
+</script>
+</body>
+</html>
